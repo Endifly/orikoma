@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Ori — Manga Translator</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="icon" href="mark.svg" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <svg style="display: none" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="book" viewBox="0 0 24 24">
+        <path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14" />
+      </symbol>
+      <symbol id="arrow" viewBox="0 0 24 24">
+        <path d="M2 12h19m-7-7 7 7-7 7" />
+      </symbol>
+      <symbol id="link" viewBox="0 0 24 24">
+        <path
+          d="m9 15 6-6m-4-2 3-3a4.95 4.95 0 0 1 7 7l-3 3m-5 3-3 3a4.95 4.95 0 0 1-7-7l3-3"
+        />
+      </symbol>
+      <symbol id="upload" viewBox="0 0 24 24">
+        <path d="M12 16V3m-6 6 6-6 6 6M3 14v7h18v-7" />
+      </symbol>
+    </svg>
+    <header>
+      <div class="wrap">
+        <a class="brand" href="./"
+          ><img src="mark.svg" width="42" alt="" />Ori</a
+        >
+        <nav>
+          <button id="guide">
+            <svg><use href="#book" /></svg>How it works</button
+          ><button id="sample">
+            Try a sample <svg><use href="#arrow" /></svg>
+          </button>
+        </nav>
+      </div>
+    </header>
+    <main class="wrap">
+      <section id="hero">
+        <div class="intro">
+          <div class="eyebrow"><i></i><span lang="ja">漫画翻訳</span></div>
+          <h1>Manga Translator<span>.</span></h1>
+          <p>
+            Translate manga into your language, right on the page. <br />Keep
+            the artwork and layout you love.
+          </p>
+        </div>
+        <img src="drawing.svg" alt="" class="drawing" />
+      </section>
+      <section class="work" aria-label="Translation workspace">
+        <div class="bar">
+          <div id="modes">
+            <button id="filesMode" aria-pressed="true">
+              <svg><use href="#upload" /></svg>Upload files</button
+            ><button id="urlMode" aria-pressed="false">
+              <svg><use href="#link" /></svg>From URL
+            </button>
+          </div>
+          <div class="languages">
+            <label
+              ><select id="source" aria-label="Original language">
+                <option value="Auto">Auto-detect</option>
+              </select></label
+            ><svg><use href="#arrow" /></svg
+            ><label
+              ><select id="target" aria-label="Translation language"></select
+            ></label>
+          </div>
+        </div>
+        <div id="entry">
+          <div id="entryStatus" role="status"></div>
+          <div id="drop">
+            <img src="folder.svg" width="88" alt="" />
+            <h2>Drop your manga here</h2>
+            <p>JPG, PNG, WebP or ZIP <span>·</span> Up to 50 MB</p>
+            <button class="primary" id="choose">
+              Choose files <svg><use href="#upload" /></svg>
+            </button>
+            <input
+              type="file"
+              id="picker"
+              multiple
+              accept=".jpg,.jpeg,.png,.webp,.zip"
+              hidden
+            />
+          </div>
+          <form id="remote" hidden>
+            <h2>Translate an image from a URL</h2>
+            <input
+              type="url"
+              required
+              placeholder="Paste a direct image link"
+              aria-label="Direct image URL"
+            /><button class="primary">Load image</button>
+            <p>
+              Use a direct HTTPS image link that allows cross-origin access.
+            </p>
+            <button type="button" id="example">Use a real manga URL ↗</button>
+          </form>
+        </div>
+        <div id="reader" hidden>
+          <div class="actions">
+            <button id="clear">× Close</button
+            ><button id="prev" aria-label="Previous page">←</button
+            ><span id="count"></span
+            ><button id="next" aria-label="Next page">→</button
+            ><button id="toggle">Original</button
+            ><button id="save">Download</button
+            ><button id="live">Test local OCR</button
+            ><button id="scan">Review OCR</button>
+            <button class="primary" id="run">Translate</button>
+          </div>
+          <section id="settings">
+            <label
+              >Tone
+              <select id="tone">
+                <option>Natural</option>
+                <option>Casual</option>
+                <option>Formal</option>
+                <option>Literal</option>
+              </select></label
+            >
+            <details>
+              <summary>Names &amp; places</summary>
+              <label for="terms"
+                >One pair per line, up to 80. Confirmed spellings carry across
+                this batch.</label
+              >
+              <textarea
+                id="terms"
+                rows="4"
+                placeholder="東京 = Tokyo"
+              ></textarea>
+            </details>
+          </section>
+          <p id="info"></p>
+          <div id="status" role="status"></div>
+          <p id="credit" hidden>
+            <a
+              href="https://commons.wikimedia.org/wiki/File:Wikipe-tan_manga_page1.jpg"
+              target="_blank"
+              rel="noopener"
+              >Go Go! Encyclopedia Girls, p. 1</a
+            >
+            by Kasuga · Original and translated adaptation under
+            <a
+              href="https://creativecommons.org/licenses/by-sa/3.0/"
+              target="_blank"
+              rel="noopener"
+              >CC BY-SA 3.0</a
+            >
+            ·
+            <a href="assets/encyclopedia-girls.jpg" download
+              >Download original JPG</a
+            >
+          </p>
+          <canvas id="page" aria-label="Manga page"></canvas>
+          <div id="edits"></div>
+        </div>
+      </section>
+      <footer>
+        <button id="privacy">
+          <svg viewBox="0 0 24 24">
+            <rect x="5" y="10" width="14" height="11" rx="1" />
+            <path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg
+          >Privacy &amp; processing</button
+        ><span>ORI &nbsp; / &nbsp; V.01</span>
+      </footer>
+    </main>
+    <dialog id="modal">
+      <button id="close" aria-label="Close">×</button>
+      <h2></h2>
+      <div></div>
+    </dialog>
+  </body>
+</html>
