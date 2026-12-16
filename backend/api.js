@@ -13,31 +13,10 @@ const languages = [
   "Vietnamese",
   "Italian",
 ];
-export async function translate(request, env, fetcher = fetch, local = false) {
-  const origin = request.headers.get("origin");
-  const allowed = env.WEB_ORIGIN || new URL(request.url).origin;
-  const headers = {
-    "Access-Control-Allow-Origin": allowed,
-    "Access-Control-Allow-Headers": "content-type, authorization",
-    "Access-Control-Allow-Methods": "POST, OPTIONS",
-    "Cache-Control": "no-store",
-  };
+export async function translate(request, env, fetcher = fetch) {
   const reply = (status, error) =>
-    Response.json(typeof error === "string" ? { error } : error, {
-      status,
-      headers,
-    });
-  if (origin && origin !== allowed) return reply(403, "Origin not allowed.");
-  if (request.method === "OPTIONS")
-    return new Response(null, { status: 204, headers });
+    Response.json(typeof error === "string" ? { error } : error, { status });
   if (request.method !== "POST") return reply(405, "Use POST.");
-  if (!local && !env.ACCESS_CODE)
-    return reply(503, "Configure ACCESS_CODE on the server before use.");
-  if (
-    env.ACCESS_CODE &&
-    request.headers.get("authorization") !== "Bearer " + env.ACCESS_CODE
-  )
-    return reply(401, "Access code required.");
   if (!request.headers.get("content-type")?.startsWith("application/json"))
     return reply(415, "Expected JSON.");
   if (!configured(env))

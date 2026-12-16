@@ -3,9 +3,12 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Ori — Manga Translator</title>
+    <title>Orikoma — Manga Translator</title>
     <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="glass.css" />
     <link rel="icon" href="mark.svg" />
+    <script src="assets/passkeys.js" defer></script>
+    <script type="module" src="auth.js"></script>
     <script type="module" src="app.js"></script>
   </head>
   <body>
@@ -26,32 +29,114 @@
       </symbol>
     </svg>
     <header>
-      <div class="wrap">
+      <div class="wrap glass">
         <a class="brand" href="./"
           ><img src="mark.svg" width="42" alt="" />Ori</a
         >
         <nav>
-          <button id="guide">
+          <button id="guide" popovertarget="instructions">
             <svg><use href="#book" /></svg>How it works</button
           ><button id="sample">
             Try a sample <svg><use href="#arrow" /></svg>
           </button>
+          <button id="accountOpen">Sign in</button>
         </nav>
       </div>
     </header>
+    <div id="dockSlot" hidden>
+      <div id="dock" class="glass" role="group" aria-label="Quick controls">
+        <button id="toTop" title="Back to top" aria-label="Back to top">
+          <svg viewBox="0 0 24 24">
+            <path d="M5 4h14M12 21V8m-6 6 6-6 6 6" />
+          </svg>
+        </button>
+        <button id="prev" aria-label="Previous page" title="Previous page">
+          <svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" /></svg>
+        </button>
+        <span id="count" aria-live="polite"></span>
+        <button id="next" aria-label="Next page" title="Next page">
+          <svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></svg>
+        </button>
+        <button id="dockLang" title="Translation language">
+          <svg viewBox="0 0 24 24">
+            <path
+              d="M2 5h12M8 2v3m3 0Q10 14 3 17m2-9q1 5 6 7m1 6 5-13 5 13m-8-5h6"
+            /></svg
+          ><span id="langName"></span>
+        </button>
+        <button id="toggle" aria-label="Show raw page" title="Show raw page">
+          <svg viewBox="0 0 24 24">
+            <path d="M2 12Q12-3 22 12Q12 27 2 12Z" />
+            <circle cx="12" cy="12" r="3" /></svg
+          ><span>Raw</span>
+        </button>
+        <button
+          id="layout"
+          aria-label="Switch to vertical scrolling"
+          title="Switch to vertical scrolling"
+        >
+          <svg viewBox="0 0 24 24">
+            <rect x="5" y="3" width="14" height="7" rx="1" />
+            <rect x="5" y="14" width="14" height="7" rx="1" /></svg
+          ><span>Vertical</span>
+        </button>
+        <button
+          id="editMode"
+          aria-controls="editor"
+          aria-expanded="false"
+          aria-label="Edit page text"
+          title="Edit page text"
+        >
+          <svg viewBox="0 0 24 24">
+            <path d="M3 4h12M3 10h8M3 16h4m3 5 1-4L20 8l3 3-9 9Z" />
+          </svg>
+        </button>
+        <button
+          id="expand"
+          aria-label="Enter fullscreen"
+          title="Enter fullscreen"
+        >
+          <svg viewBox="0 0 24 24">
+            <path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6" />
+          </svg>
+        </button>
+        <button id="dockSample">Try a sample</button>
+      </div>
+      <button
+        id="dockBubble"
+        class="glass"
+        aria-label="Show reading controls"
+        aria-controls="dock"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="5" cy="12" r="1.5" />
+          <circle cx="12" cy="12" r="1.5" />
+          <circle cx="19" cy="12" r="1.5" />
+        </svg>
+      </button>
+    </div>
+
     <main class="wrap">
       <section id="hero">
-        <div class="intro">
-          <div class="eyebrow"><i></i><span lang="ja">漫画翻訳</span></div>
-          <h1>Manga Translator<span>.</span></h1>
-          <p>
-            Translate manga into your language, right on the page. <br />Keep
-            the artwork and layout you love.
-          </p>
+        <div class="heroScene">
+          <div class="intro">
+            <div class="eyebrow"><i></i><span lang="ja">漫画翻訳</span></div>
+            <h1>Manga <br />Translator<span>.</span></h1>
+            <p>
+              Translate manga into your language, right on the page. <br />Keep
+              the artwork and layout you love.
+            </p>
+          </div>
+          <div class="drawing" aria-hidden="true">
+            <img src="drawing.svg" alt="" />
+          </div>
         </div>
-        <img src="drawing.svg" alt="" class="drawing" />
+        <button id="start" aria-controls="translator">
+          Start translating
+          <svg viewBox="0 0 24 24"><path d="M12 3v17m-7-7 7 7 7-7" /></svg>
+        </button>
       </section>
-      <section class="work" aria-label="Translation workspace">
+      <section id="translator" class="work" aria-label="Translation workspace">
         <div class="bar">
           <div id="modes">
             <button id="filesMode" aria-pressed="true">
@@ -61,14 +146,17 @@
             </button>
           </div>
           <div class="languages">
-            <label
-              ><select id="source" aria-label="Original language">
-                <option value="Auto">Auto-detect</option>
-              </select></label
-            ><svg><use href="#arrow" /></svg
-            ><label
-              ><select id="target" aria-label="Translation language"></select
-            ></label>
+            <select id="source" hidden aria-label="Original language">
+              <option value="Auto">Auto-detect</option>
+            </select>
+            <button id="sourceButton" class="language">Auto-detect</button>
+            <svg><use href="#arrow" /></svg>
+            <select
+              id="target"
+              hidden
+              aria-label="Translation language"
+            ></select>
+            <button id="targetButton" class="language">English</button>
           </div>
         </div>
         <div id="entry">
@@ -104,12 +192,8 @@
         </div>
         <div id="reader" hidden>
           <div class="actions">
-            <button id="clear">× Close</button
-            ><button id="prev" aria-label="Previous page">←</button
-            ><span id="count"></span
-            ><button id="next" aria-label="Next page">→</button
-            ><button id="toggle">Original</button
-            ><button id="save">Download</button
+            <button id="clear">× Close</button>
+            <button id="save">Download</button
             ><button id="live">Test local OCR</button
             ><button id="scan">Review OCR</button>
             <button class="primary" id="run">Translate</button>
@@ -158,8 +242,19 @@
               >Download original JPG</a
             >
           </p>
-          <canvas id="page" aria-label="Manga page"></canvas>
-          <div id="edits"></div>
+          <div id="stage">
+            <canvas id="page" aria-label="Manga page"></canvas>
+            <div id="stream" hidden></div>
+            <aside id="editor" aria-label="Page text">
+              <div class="editorHead">
+                <h2>Page text</h2>
+                <span id="editNumber"></span
+                ><button id="editClose" aria-label="Close editor">×</button>
+              </div>
+              <p id="editHint"></p>
+              <div id="edits"></div>
+            </aside>
+          </div>
         </div>
       </section>
       <footer>
@@ -171,6 +266,74 @@
         ><span>ORI &nbsp; / &nbsp; V.01</span>
       </footer>
     </main>
+    <section
+      popover
+      id="instructions"
+      class="popover"
+      aria-labelledby="guideHeading"
+    >
+      <h2 id="guideHeading">How it works</h2>
+      <ol>
+        <li>
+          <strong>Choose your languages</strong>Add images, a ZIP of up to 100
+          pages or a direct image link.
+        </li>
+        <li>
+          <strong>Review and translate</strong>Review OCR reads text on your
+          device. Correct it in Page text, set a tone and add names. Translate
+          sends the text for translation.
+        </li>
+        <li>
+          <strong>Read and save</strong>Compare with Raw, swipe through pages or
+          scroll in Vertical mode. Download your work before closing the reader.
+        </li>
+      </ol>
+    </section>
+    <div popover id="languageMenu" class="popover" role="menu"></div>
+    <dialog id="account" aria-labelledby="authTitle">
+      <button id="accountClose" aria-label="Close account">×</button>
+      <h2 id="authTitle">Sign in to Orikoma</h2>
+      <p id="identity"></p>
+      <p id="keyCount"></p>
+      <section id="access">
+        <p>
+          Sign in to translate your pages. The sample and local OCR work without
+          an account.
+        </p>
+        <button class="primary" data-passkey="login" id="login">
+          Sign in with a passkey
+        </button>
+        <button type="button" id="localLogin" hidden>
+          Bypass login <small>LOCAL ONLY</small>
+        </button>
+        <button id="google" disabled>Continue with Google</button>
+        <button id="apple" disabled>Continue with Apple</button>
+        <small id="ssoHint">Dimmed providers are awaiting configuration.</small>
+        <details>
+          <summary>Create an account with a passkey</summary>
+          <form id="join">
+            <label
+              >Display name<input
+                id="displayName"
+                type="text"
+                required
+                maxlength="64"
+                autocomplete="nickname"
+            /></label>
+            <button class="primary">Create passkey</button>
+          </form>
+          <small
+            >Keep a backup passkey. This account has no password or email
+            recovery.</small
+          >
+        </details>
+      </section>
+      <button class="primary" id="addKey" data-passkey="add" hidden>
+        Add a passkey
+      </button>
+      <div id="authError" role="alert"></div>
+      <button id="signout" hidden>Sign out</button>
+    </dialog>
     <dialog id="modal">
       <button id="close" aria-label="Close">×</button>
       <h2></h2>

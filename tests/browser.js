@@ -14,15 +14,21 @@ try {
   await p.click("#sample");
   await p.waitForSelector("#edits input");
   await p.screenshot({ path: "/tmp/ori-demo.png", fullPage: true });
-  await p.selectOption("#target", "Thai");
+  await p.click("#targetButton");
+  await p.getByRole("menuitemradio", { name: "Thai" }).click();
   assert.match(await p.inputValue("#edits input"), /มีของ/);
   await p.locator("#page").screenshot({ path: "/tmp/ori-th.png" });
-  await p.selectOption("#target", "Japanese");
+  await p.click("#targetButton");
+  await p.getByRole("menuitemradio", { name: "Japanese" }).click();
   await p.locator("#page").screenshot({ path: "/tmp/ori-ja.png" });
-  await p.selectOption("#target", "English");
+  await p.click("#targetButton");
+  await p.getByRole("menuitemradio", { name: "English" }).click();
   await p.locator("#page").screenshot({ path: "/tmp/ori-en.png" });
-  await p.selectOption("#target", "Thai");
+  await p.click("#targetButton");
+  await p.getByRole("menuitemradio", { name: "Thai" }).click();
   await p.fill("#edits input", "test");
+  // Editing can scroll the controls offscreen. Keyboard navigation brings them back.
+  await p.keyboard.press("Shift+Tab");
   await p.click("#toggle");
   assert.equal(await p.locator("#edits input").count(), 0);
   await p.click("#toggle");
@@ -32,7 +38,12 @@ try {
     await p.click("#save");
     return readFile(await (await event).path());
   }
-  const png = unzipSync(await download())["002.png"];
+  const sampleFiles = unzipSync(await download());
+  assert.match(
+    new TextDecoder().decode(sampleFiles["credits.txt"]),
+    /Kasuga.*CC BY-SA 3.0/,
+  );
+  const png = sampleFiles["002.png"];
   await p.click("#live");
   await p.waitForSelector("#edits input");
   const detected = await p
@@ -49,6 +60,15 @@ try {
     await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
   );
   const jpg = await readFile("web/assets/encyclopedia-girls.jpg");
+  await p.setInputFiles("#picker", "web/assets/encyclopedia-girls.jpg");
+  await p.waitForSelector("#credit");
+  const single = unzipSync(await download());
+  assert(single["001.png"]);
+  assert.match(
+    new TextDecoder().decode(single["credits.txt"]),
+    /Kasuga.*CC BY-SA 3.0/,
+  );
+  await p.click("#clear");
   await p.setInputFiles("#picker", {
     name: "pages.zip",
     mimeType: "application/zip",
@@ -88,7 +108,7 @@ try {
   });
   await p.selectOption("#tone", "Casual");
   await p.click("#run");
-  await p.waitForSelector("#edits input");
+  await p.waitForSelector("#edits input", { timeout: 90000 });
   await p.waitForSelector("#run", { state: "hidden" });
   assert.equal(Object.keys(unzipSync(await download())).length, 2);
   assert.equal(calls, 2);

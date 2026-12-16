@@ -4,7 +4,7 @@ import { translate } from "../backend/api.js";
 import { handler } from "../backend/lambda.js";
 const env = {
   OPENAI_API_KEY: "primary",
-  ACCESS_CODE: "private",
+
   FALLBACK_BASE_URL: "https://host.example/v1",
   FALLBACK_MODEL: "self-hosted",
   FALLBACK_API_KEY: "secondary",
@@ -22,12 +22,11 @@ const input = {
     { id: 9, text: "駅" },
   ],
 };
-const req = (data = input, code = "private") =>
+const req = (data = input) =>
   new Request("https://test/api/translate", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: "Bearer " + code,
     },
     body: JSON.stringify(data),
   });
@@ -36,12 +35,9 @@ const chat = (results, glossary = []) =>
     choices: [{ message: { content: JSON.stringify({ results, glossary }) } }],
   });
 const ok = (id, translation) => ({ id, status: "translated", translation });
-test("reject missing keys, access errors, images, invalid and duplicate lines", async () => {
-  assert.equal(
-    (await translate(req(), { ACCESS_CODE: "private" })).status,
-    503,
-  );
-  assert.equal((await translate(req(input, "wrong"), env)).status, 401);
+test("reject missing keys, images, invalid and duplicate lines", async () => {
+  assert.equal((await translate(req(), {})).status, 503);
+
   for (const data of [
     { image: "/9j/AAAA" },
     { ...input, lines: [input.lines[0], input.lines[0]] },
@@ -127,10 +123,8 @@ test("provider refusal, invalid JSON and outage return structured failures", asy
 });
 test("partial and duplicate model outputs never overwrite a valid row", async () => {
   const result = await (
-    await translate(
-      req(),
-      { OPENAI_API_KEY: "x", ACCESS_CODE: "private" },
-      async () => chat([ok(4, "A"), ok(8, "B"), ok(8, "C")]),
+    await translate(req(), { OPENAI_API_KEY: "x" }, async () =>
+      chat([ok(4, "A"), ok(8, "B"), ok(8, "C")]),
     )
   ).json();
   assert.equal(result.status, "partial");

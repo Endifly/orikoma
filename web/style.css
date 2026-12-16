@@ -1,6 +1,8 @@
 @font-face {
   font-family: Sans;
   src: url(assets/sans.woff2);
+  font-weight: 100 1000;
+  font-display: swap;
 }
 @font-face {
   font-family: Mono;
@@ -12,6 +14,8 @@
   --green: #54745a;
   --line: #d9ddd5;
   --pale: #eaece5;
+  --control-radius: 10px;
+  --surface-radius: 18px;
   --gold: #e5bc65;
 }
 * {
@@ -29,9 +33,6 @@ body {
 .wrap {
   width: min(1160px, 88%);
   margin: auto;
-}
-header {
-  border-bottom: 1px solid var(--line);
 }
 header .wrap,
 nav,
@@ -56,8 +57,8 @@ header .wrap {
 }
 .brand {
   font:
-    bold 38px/1 Georgia,
-    serif;
+    520 36px/1 Sans,
+    sans-serif;
   letter-spacing: -2px;
   text-decoration: none;
   color: inherit;
@@ -78,7 +79,7 @@ button,
 select {
   cursor: pointer;
   font-size: 15px;
-  font-weight: 550;
+  font-weight: 490;
 }
 button {
   gap: 10px;
@@ -111,13 +112,14 @@ svg {
   stroke-linecap: round;
 }
 #sample {
-  border: 1px solid var(--green);
+  background: var(--pale);
   color: var(--green);
   padding: 10px 17px;
   gap: 16px;
 }
 #sample:hover {
-  background: var(--pale);
+  background: #dfe6db;
+  text-decoration: none;
 }
 #hero {
   position: relative;
@@ -136,7 +138,9 @@ svg {
   gap: 14px;
   color: var(--green);
   letter-spacing: 5px;
-  font: 500 15px serif;
+  font:
+    450 15px Sans,
+    sans-serif;
 }
 .eyebrow i {
   width: 38px;
@@ -150,9 +154,9 @@ p {
 }
 h1 {
   font:
-    normal clamp(54px, 5.7vw, 83px)/1.1 "Times New Roman",
-    serif;
-  letter-spacing: -0.057em;
+    350 clamp(46px, 5.05vw, 72px)/1.1 Sans,
+    sans-serif;
+  letter-spacing: -0.061em;
   margin: 16px 0 20px;
 }
 h1 span {
@@ -163,35 +167,51 @@ p {
   line-height: 1.6;
 }
 .intro p {
-  font-size: clamp(16px, 1.36vw, 19px);
+  font-size: clamp(16px, 1.3vw, 18px);
+  font-weight: 380;
   letter-spacing: -0.015em;
 }
 .bar {
-  border-top: 1px solid #abb4a8;
-  border-bottom: 1px solid var(--line);
-  height: 74px;
+  min-height: 52px;
+  margin-top: 14px;
 }
 #modes {
-  gap: 31px;
-  height: 100%;
+  gap: 4px;
+  border-radius: 13px;
+  padding: 4px;
+  background: var(--pale);
 }
 #modes button {
-  height: 100%;
-  position: relative;
-  color: #60685e;
-  font-size: 16px;
+  padding: 0 18px;
+  min-height: 40px;
+  color: #586157;
 }
 #modes [aria-pressed="true"] {
-  color: var(--green);
-  font-weight: 650;
+  background: #fffef9;
+  color: #385b40;
+  font-weight: 540;
 }
-#modes [aria-pressed="true"]:after {
-  position: absolute;
-  bottom: -1px;
-  content: "";
-  height: 2px;
-  width: 100%;
-  background: var(--green);
+#modes button:hover {
+  color: var(--green);
+  text-decoration: none;
+}
+button,
+select,
+input,
+textarea {
+  border-radius: var(--control-radius);
+}
+button,
+#drop {
+  transition:
+    background-color 0.16s ease,
+    color 0.16s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  button,
+  #drop {
+    transition: none;
+  }
 }
 .languages {
   gap: 20px;
@@ -200,51 +220,23 @@ p {
   color: var(--green);
   width: 22px;
 }
-.languages label {
-  position: relative;
-}
-.languages label:after {
-  content: "";
-  position: absolute;
-  right: 14px;
-  top: 15px;
-  width: 6px;
-  height: 6px;
-  transform: rotate(45deg);
-  border: solid currentColor;
-  border-width: 0 1.4px 1.4px 0;
-  pointer-events: none;
-}
 select {
   appearance: none;
   width: 152px;
-  height: 41px;
-  border: 1px solid #bec6ba;
-  border-radius: 2px;
+  height: 44px;
+  border: 1px solid #c9d0c5;
   padding: 0 28px 0 14px;
 }
 #entry {
-  margin-top: 24px;
-  border: 1px dashed #96a490;
+  margin-top: 18px;
+  border: 1px dashed #a3b19f;
+  border-radius: var(--surface-radius);
+  background: #f1f3ec;
   text-align: center;
   position: relative;
 }
-#entry:before,
-#entry:after {
-  content: "";
-  position: absolute;
-  inset: -5px;
-  pointer-events: none;
-  background:
-    linear-gradient(var(--green), var(--green)) left 4px top 0/1px 9px no-repeat,
-    linear-gradient(var(--green), var(--green)) left 0 top 4px/9px 1px no-repeat,
-    linear-gradient(var(--green), var(--green)) right 4px top 0/1px 9px
-      no-repeat,
-    linear-gradient(var(--green), var(--green)) right 0 top 4px/9px 1px
-      no-repeat;
-}
-#entry:after {
-  transform: rotate(180deg);
+#drop {
+  border-radius: inherit;
 }
 #drop,
 #remote {
@@ -255,12 +247,12 @@ select {
 }
 #drop:hover,
 .over {
-  background: #eef0e9;
+  background: #e8eee3;
 }
 h2 {
   font:
-    normal 31px/1.25 "Times New Roman",
-    serif;
+    440 27px/1.25 Sans,
+    sans-serif;
   letter-spacing: -0.035em;
   margin: 10px 0 6px;
 }
@@ -276,7 +268,6 @@ h2 {
   color: white;
   padding: 14px 24px;
   gap: 18px;
-  border-radius: 2px;
 }
 #entry .primary {
   margin: 22px auto 0;
@@ -319,8 +310,9 @@ dialog {
   color: inherit;
   background: var(--paper);
   width: min(440px, 90%);
-  border: 1px solid;
-  padding: 28px;
+  border: 1px solid var(--line);
+  border-radius: var(--surface-radius);
+  padding: 30px;
 }
 dialog::backdrop {
   background: #30363055;
@@ -375,7 +367,7 @@ dialog p {
     height: 310px;
   }
   h1 {
-    font-size: 6.1vw;
+    font-size: 5.6vw;
   }
   .intro p {
     max-width: 44vw;
@@ -390,7 +382,7 @@ dialog p {
     width: 135px;
   }
   #modes {
-    gap: 18px;
+    gap: 2px;
   }
 }
 @media (max-width: 700px) {
@@ -431,7 +423,7 @@ dialog p {
     margin-top: 12px;
   }
   h1 {
-    font-size: 10.8vw;
+    font-size: 10.6vw;
     margin: 10px 0 12px;
   }
   .intro p {
@@ -444,25 +436,22 @@ dialog p {
   .bar {
     height: auto;
     flex-direction: column;
-    border-bottom: 0;
   }
   #modes {
-    height: 55px;
+    height: 48px;
     width: 100%;
     gap: 0;
-    border-bottom: 1px solid var(--line);
   }
   #modes button {
     width: 50%;
+    padding: 0 6px;
     font-size: 15px;
   }
   .languages {
     width: 100%;
     margin-top: 18px;
   }
-  .languages label {
-    flex: 1;
-  }
+
   select {
     width: 100%;
     font-size: 14px;
@@ -475,7 +464,7 @@ dialog p {
     padding: 23px 6px;
   }
   h2 {
-    font-size: 27px;
+    font-size: 23px;
   }
   .actions {
     gap: 12px;
@@ -539,8 +528,136 @@ dialog p {
   padding: 12px;
 }
 #edits > div {
-  border-bottom: 1px solid var(--line);
+  margin: 26px 0;
 }
 #edits label {
   overflow-wrap: anywhere;
+}
+#accountOpen {
+  color: var(--green);
+}
+#accountClose {
+  float: right;
+  font-size: 26px;
+  padding: 0 4px;
+}
+#account button:not(#accountClose) {
+  margin-top: 14px;
+}
+#account #access button,
+#addKey {
+  width: 100%;
+}
+#account #google,
+#account #apple,
+#localLogin {
+  background: var(--pale);
+  padding: 12px;
+}
+#account #localLogin {
+  color: #385b40;
+  font-weight: 520;
+}
+#account #localLogin:hover {
+  background: #dfe6db;
+  text-decoration: none;
+}
+#account #localLogin small {
+  margin: 0;
+  font:
+    11px Mono,
+    monospace;
+  letter-spacing: 0.07em;
+}
+#account small {
+  line-height: 1.5;
+}
+#account #access p {
+  font-size: 15px;
+}
+
+#account p:empty {
+  display: none;
+}
+#account details {
+  margin-top: 20px;
+  padding-top: 16px;
+}
+#account summary {
+  cursor: pointer;
+  color: var(--green);
+}
+#account label,
+#account small {
+  display: block;
+  margin-top: 12px;
+}
+#account small {
+  color: #586157;
+  line-height: 1.5;
+}
+#account input {
+  margin-top: 6px;
+}
+#authError:not(:empty) {
+  margin-top: 18px;
+  color: #883718;
+}
+#account[aria-busy] button:not(#accountClose) {
+  opacity: 0.65;
+  cursor: wait;
+}
+#admin-access #account {
+  max-width: 640px;
+  padding: 12vh 0;
+}
+#admin-access h1 {
+  font-size: clamp(38px, 5vw, 58px);
+}
+#admin-access header a {
+  color: var(--ink);
+}
+#admin-access #access button {
+  width: auto;
+}
+#stats {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  margin-top: 28px;
+}
+#stats > * {
+  margin: 0;
+  padding: 14px 0;
+}
+#stats dd {
+  font-family: Mono, monospace;
+}
+@media (max-width: 570px) {
+  nav {
+    gap: 12px;
+  }
+  #sample svg {
+    display: none;
+  }
+  #sample {
+    padding: 8px;
+  }
+  #accountOpen {
+    font-size: 13px;
+  }
+  #guide {
+    font-size: 12px;
+  }
+}
+@media (max-width: 370px) {
+  header .wrap {
+    height: auto;
+    min-height: 68px;
+    flex-wrap: wrap;
+    padding: 10px 0;
+  }
+  nav {
+    gap: 8px;
+    flex-wrap: wrap;
+  }
 }

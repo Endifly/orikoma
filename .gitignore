@@ -5,3 +5,9 @@ node_modules/
 .DS_Store
 
 web/assets/ocr/
+
+.env.*
+!.env.example
+.dev.vars.*
+*.p8
+*.pem

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Administration · Orikoma</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="glass.css" />
+    <link rel="icon" href="mark.svg" />
+    <script src="assets/passkeys.js" defer></script>
+    <script type="module" src="auth.js"></script>
+  </head>
+  <body id="admin-access">
+    <header>
+      <div class="wrap glass">
+        <a class="brand" href="./"
+          ><img src="mark.svg" width="42" alt="" />Ori</a
+        ><a href="./">Back to translator</a>
+      </div>
+    </header>
+    <main id="account" class="wrap">
+      <div class="eyebrow"><i></i>管理</div>
+      <h1 id="authTitle">Administrator sign-in</h1>
+      <p id="identity"></p>
+      <section id="access">
+        <p id="adminHint"></p>
+        <button class="primary" data-passkey="admin-login" id="adminLogin">
+          Sign in with a passkey
+        </button>
+        <button class="primary" data-passkey="invite" id="enroll" hidden>
+          Register admin passkey
+        </button>
+      </section>
+      <dl id="stats" hidden>
+        <dt>Members</dt>
+        <dd id="members"></dd>
+        <dt>Administrators</dt>
+        <dd id="admins"></dd>
+        <dt>Active invitations</dt>
+        <dd id="invitations"></dd>
+      </dl>
+      <div id="authError" role="alert"></div>
+      <button id="signout" hidden>Sign out</button>
+    </main>
+  </body>
+</html>

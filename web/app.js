@@ -1,3 +1,6 @@
+import { setupPopovers } from "./popovers.js";
+import "./glass.js";
+import { continuousReader } from "./stream.js";
 import { exampleURL, isExample, mangaRegions } from "./manga.js";
 import { overlay } from "./layout.js";
 import { endpoint } from "./config.js";
@@ -5,8 +8,7 @@ import { unzipSync, zipSync } from "./assets/fflate.js";
 const $ = (id) => document.getElementById(id);
 const source = $("source"),
   target = $("target"),
-  canvas = $("page"),
-  ctx = canvas.getContext("2d");
+  canvas = $("page");
 const languages = [
   "English",
   "Thai",
@@ -27,7 +29,21 @@ const say = (message) => {
   $("status").textContent = message;
   $("entryStatus").textContent = message;
 };
-let ocr;
+let ocr,
+  vertical = false,
+  focusMode = false;
+const motion = matchMedia("(prefers-reduced-motion: reduce)");
+const mobile = matchMedia("(max-width: 900px)");
+const stream = continuousReader($("stream"), {
+  bitmap,
+  draw,
+  select(i) {
+    if (!vertical || busy || i === index || !pages[i]) return;
+    index = i;
+    render(false);
+  },
+});
+
 const pending = (r) => r.original.trim() && !r.success;
 const unfinished = (p) => !p.regions || p.regions.some(pending);
 const exportable = (p) => demo || p.regions?.some((r) => r.translation.trim());
@@ -44,13 +60,6 @@ function dialog(title, ...paragraphs) {
   $("modal").showModal();
 }
 $("close").onclick = () => $("modal").close();
-$("guide").onclick = () =>
-  dialog(
-    "How it works",
-    "1. Pick your languages. Add images, a ZIP of up to 100 pages, or a direct image link.",
-    "2. Review OCR runs on this device. Correct the text below the page, select a tone and enter preferred names. Translate scans any remaining pages and sends the text for translation.",
-    "3. Compare the original, edit the translated lines below each page and download the result. Closing the reader clears your work.",
-  );
 $("privacy").onclick = () =>
   dialog(
     "Privacy & processing",
@@ -63,8 +72,7 @@ let pages = [],
   base,
   busy = false,
   original = false,
-  demo = false,
-  code = "";
+  demo = false;
 const current = () => pages[index];
 function mode(url) {
   $("drop").hidden = url;
@@ -111,20 +119,46 @@ function controls() {
     "toggle",
     "source",
     "target",
+    "dockLang",
+    "sourceButton",
+    "targetButton",
+    "layout",
   ])
     $(id).disabled = busy;
   $("remote").querySelector("button").disabled = busy;
+  $("dockSample").disabled = busy;
+  syncLanguage();
   if (!pages.length) return;
   $("prev").disabled = busy || !index;
   $("next").disabled = busy || index === pages.length - 1;
-  $("toggle").disabled = busy || !current().regions?.length;
-  $("toggle").textContent = original ? "Translated" : "Original";
+  $("toggle").disabled =
+    busy ||
+    !(vertical
+      ? pages.some((p) => p.regions?.length)
+      : current().regions?.length);
+  $("toggle").ariaPressed = String(original);
+  $("toggle").querySelector("span").textContent = original
+    ? "Translated"
+    : "Raw";
+  describe("toggle", original ? "Show translation" : "Show raw page");
+  $("editMode").disabled =
+    original || (!vertical && !focusMode && !current().regions?.length);
+  $("editNumber").textContent = String(index + 1).padStart(2, "0");
+  $("editHint").textContent = original
+    ? "Switch to translated view to edit."
+    : current().regions?.length
+      ? ""
+      : current().regions
+        ? "No text detected."
+        : "Use Review OCR to read this page.";
+  $("editHint").hidden = !!current().regions?.length && !original;
+
   $("live").hidden = !demo || !current().manga;
   $("settings").hidden = demo;
   $("scan").hidden = demo || !!current().regions;
   $("save").disabled = busy || !pages.some(exportable);
   $("save").textContent =
-    pages.length > 1
+    pages.length > 1 || pages[0].manga
       ? "Download ZIP (" + pages.filter(exportable).length + ")"
       : "Download";
   $("run").hidden = demo || !pages.some(unfinished);
@@ -135,9 +169,9 @@ function controls() {
     : pages.length > 1
       ? "Translate all"
       : "Translate";
-  for (const field of $("edits").querySelectorAll("input"))
+  for (const field of $("edits").querySelectorAll("input,textarea"))
     field.disabled = busy;
-  $("source").disabled = demo || busy;
+  $("sourceButton").disabled = source.disabled = demo || busy;
   $("count").textContent = index + 1 + " / " + pages.length;
 }
 async function task(fn) {
@@ -152,6 +186,7 @@ async function task(fn) {
   } finally {
     busy = false;
     controls();
+    stream.track();
   }
 }
 const limit = 50_000_000;
@@ -219,18 +254,29 @@ function resize(img, c, max) {
   g.fillRect(0, 0, c.width, c.height);
   g.drawImage(img, 0, 0, c.width, c.height);
 }
-function paint() {
-  resize(base, canvas, 3200);
+function draw(img, c, page) {
+  resize(img, c, 3200);
   if (!original)
-    current().regions?.forEach((r) =>
-      overlay(ctx, r, target.value, current().demo),
+    page.regions?.forEach((r) =>
+      overlay(c.getContext("2d"), r, target.value, page.demo),
     );
 }
-function render() {
-  paint();
+function paint() {
+  if (vertical) stream.paintAll();
+  else if (base) draw(base, canvas, current());
+}
+function textField() {
+  const field = document.createElement(vertical ? "textarea" : "input");
+  if (vertical) field.rows = 2;
+  else field.type = "text";
+  return field;
+}
+function render(redraw = true) {
+  if (redraw) paint();
   controls();
+  $("editor").scrollTop = 0;
   const p = current();
-  $("credit").hidden = !p.manga;
+  $("credit").hidden = !(vertical ? pages[0].manga : p.manga);
   $("info").textContent =
     p.name +
     " · " +
@@ -239,7 +285,7 @@ function render() {
       : p.regions
         ? p.regions.length
           ? p.regions.filter(pending).length +
-            " pending · Check OCR and translations below. Clear unwanted source text to skip it."
+            " pending · Check OCR and translations in Page text. Clear unwanted source text to skip it."
           : "No text detected."
         : "Local OCR · " +
           (source.value === "Auto"
@@ -252,7 +298,7 @@ function render() {
     const row = document.createElement("div");
     if (!demo) {
       const label = document.createElement("label"),
-        field = document.createElement("input");
+        field = textField();
       label.textContent =
         i +
         1 +
@@ -263,7 +309,7 @@ function render() {
           ? " · " +
             region.attempts.map((a) => a.provider + " " + a.status).join(" → ")
           : "");
-      field.type = "text";
+
       field.value = region.original;
       field.maxLength = 1500;
       field.oninput = () => {
@@ -280,21 +326,24 @@ function render() {
       field.onfocus = () => {
         paint();
         const [t, l, b, r] = region.box;
+        const surface = vertical ? stream.canvas(index) : canvas;
+        if (!surface) return;
+        const ctx = surface.getContext("2d");
         ctx.strokeStyle = "#54745a";
         ctx.lineWidth = 3;
         ctx.strokeRect(
-          (l * canvas.width) / 1000,
-          (t * canvas.height) / 1000,
-          ((r - l) * canvas.width) / 1000,
-          ((b - t) * canvas.height) / 1000,
+          (l * surface.width) / 1000,
+          (t * surface.height) / 1000,
+          ((r - l) * surface.width) / 1000,
+          ((b - t) * surface.height) / 1000,
         );
       };
       field.onblur = paint;
     }
     const label = document.createElement("label"),
-      translated = document.createElement("input");
+      translated = textField();
     label.textContent = demo ? region.original : target.value;
-    translated.type = "text";
+
     translated.value = region.translation;
     translated.maxLength = 3000;
     translated.oninput = () => {
@@ -310,15 +359,44 @@ function render() {
   controls();
 }
 async function show(i) {
+  if (vertical) {
+    stream.jump(i);
+    index = i;
+    render(false);
+    return;
+  }
+  const previous = index;
+
   const img = await bitmap(pages[i]);
   base?.close?.();
   base = img;
   index = i;
-  original = false;
   render();
+  if (!motion.matches)
+    canvas.animate(
+      [
+        {
+          opacity: 0.35,
+          transform: "translateX(" + (i > previous ? 26 : -26) + "px)",
+        },
+        { opacity: 1, transform: "none" },
+      ],
+      { duration: 240, easing: "ease-out" },
+    );
+  if ($("dock").classList.contains("floating") || focusMode)
+    canvas.scrollIntoView({ block: "start", behavior: "instant" });
 }
 function reader(open) {
+  if (!open) {
+    exitFocus();
+    setVertical(false);
+    stream.stop();
+    setEditor(false);
+  }
+  revealDock();
   $("reader").hidden = !open;
+  document.body.classList.toggle("reading", open);
+  positionDock();
   for (const id of ["hero", "entry", "modes", "sample"]) $(id).hidden = open;
   if (open) {
     lastSource = source.value;
@@ -338,6 +416,7 @@ function reader(open) {
     controls();
   }
   window.scrollTo(0, 0);
+  positionDock();
 }
 function load(files) {
   return task(async () => {
@@ -400,6 +479,7 @@ $("prev").onclick = () => task(() => show(index - 1));
 $("next").onclick = () => task(() => show(index + 1));
 $("toggle").onclick = () => {
   original = !original;
+  if (original && mobile.matches) setEditor(false);
   render();
 };
 const examples = [
@@ -416,6 +496,7 @@ const examples = [
   ["Đi thôi!", "Ừ!"],
   ["Andiamo!", "Sì!"],
 ];
+examples.forEach(([text], i) => (target.options[i].dataset.example = text));
 function sampleText() {
   pages[0].regions = mangaRegions(target.value);
   if (!pages[1]) return;
@@ -469,6 +550,7 @@ source.onchange = target.onchange = () => {
     ) {
       source.value = lastSource;
       target.value = lastTarget;
+      syncLanguage();
       return;
     }
     lastSource = source.value;
@@ -494,11 +576,14 @@ async function scan(p, i) {
     img.close?.();
   }
   if (p === current()) render();
+  else if (vertical) stream.paintAll();
 }
 $("live").onclick = () =>
   task(async () => {
     const p = current();
+    if (vertical) await changeLayout();
     pages = [p];
+    index = 0;
     delete p.regions;
     demo = false;
     original = false;
@@ -547,20 +632,17 @@ async function translate(p, i) {
     source: source.value,
     target: target.value,
   });
-  for (let attempt = 0; attempt < 2; attempt++) {
+  {
     const res = await fetch(endpoint, {
       method: "POST",
+      credentials: "include",
       headers: {
         "Content-Type": "application/json",
-        ...(code ? { Authorization: "Bearer " + code } : {}),
       },
       body,
       signal: AbortSignal.timeout(100000),
     });
-    if (res.status === 401 && !attempt) {
-      code = prompt("Enter the server access code") || "";
-      if (code) continue;
-    }
+    if (res.status === 401) window.dispatchEvent(new Event("ori-sign-in"));
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !Array.isArray(data.results))
       throw Error(data.error || "Check the translation server and try again.");
@@ -591,6 +673,7 @@ $("run").onclick = () =>
       say("Translating page " + (i + 1) + " of " + pages.length + "…");
       await translate(p, i);
       if (i === index) render();
+      else if (vertical) stream.paintAll();
     }
     const remaining = pages
       .flatMap((p) => p.regions || [])
@@ -627,7 +710,7 @@ $("save").onclick = () =>
         await blob.arrayBuffer(),
       );
     }
-    const zip = pages.length > 1;
+    const zip = pages.length > 1 || pages[0].manga;
     if (zip && pages[0].manga)
       files["credits.txt"] = new TextEncoder().encode(
         "001.png — Go Go! Encyclopedia Girls, page 1, by Kasuga. Translation and lettering adapted in Ori. Original and adaptation CC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0/ Source https://commons.wikimedia.org/wiki/File:Wikipe-tan_manga_page1.jpg",
@@ -643,3 +726,249 @@ $("save").onclick = () =>
     say("");
     setTimeout(() => URL.revokeObjectURL(a.href), 30000);
   });
+
+function describe(id, label) {
+  $(id).title = label;
+  $(id).setAttribute("aria-label", label);
+}
+const dock = $("dock");
+let scrollAnchor = 0,
+  keepVisibleUntil = 0;
+const bubble = $("dockBubble");
+function collapseDock() {
+  dock.inert = true;
+  dock.classList.add("tucked");
+}
+bubble.addEventListener("pointermove", (e) => {
+  if (e.pointerType === "mouse") pinControls();
+});
+bubble.onclick = (e) => {
+  pinControls();
+  if (e.detail === 0)
+    dock.querySelector("button:enabled:not(#dockSample)")?.focus();
+};
+function revealDock() {
+  dock.inert = false;
+  dock.classList.remove("tucked");
+  scrollAnchor = Math.max(0, scrollY);
+}
+function followReading() {
+  positionDock();
+  const y = Math.max(
+    0,
+    Math.min(scrollY, document.documentElement.scrollHeight - innerHeight),
+  );
+  if (
+    !pages.length ||
+    !dock.classList.contains("floating") ||
+    y < 12 ||
+    performance.now() < keepVisibleUntil ||
+    dock.matches(":has(:focus-visible)")
+  ) {
+    revealDock();
+    return;
+  }
+  const delta = y - scrollAnchor;
+  if (delta > 22) {
+    collapseDock();
+    scrollAnchor = y;
+  } else if (delta < -7) {
+    revealDock();
+  } else if (dock.classList.contains("tucked") && delta > 0) scrollAnchor = y;
+}
+// A page turn can also scroll the document. Keep the controls available for the next turn.
+function pinControls() {
+  revealDock();
+  keepVisibleUntil = performance.now() + 180;
+}
+for (const gesture of ["wheel", "touchmove"]) {
+  addEventListener(
+    gesture,
+    () => {
+      keepVisibleUntil = 0;
+    },
+    { passive: true },
+  );
+}
+dock.addEventListener("click", pinControls, true);
+dock.addEventListener("focusin", revealDock);
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Tab") revealDock();
+});
+document.addEventListener("click", (e) => {
+  if (
+    !pages.length ||
+    e.target.closest(
+      "button,a,input,label,select,textarea,aside,dialog,summary,#dock",
+    )
+  )
+    return;
+  if (dock.classList.contains("tucked")) revealDock();
+  else if (dock.classList.contains("floating")) collapseDock();
+});
+function positionDock() {
+  const floating =
+    focusMode ||
+    document.querySelector("header").getBoundingClientRect().bottom <= 0;
+  $("dockSlot").hidden = $("reader").hidden && !floating;
+  dock.classList.toggle("floating", floating);
+  if (!floating || !pages.length) revealDock();
+}
+function syncLanguage() {
+  for (const select of [source, target]) {
+    const button = $(select.id + "Button");
+    const name = select.selectedOptions[0].text;
+    button.textContent = name;
+    button.ariaLabel = select.ariaLabel + ", " + name;
+  }
+  $("dockLang").ariaLabel = "Translation language, " + target.value;
+  $("langName").textContent = target.value;
+}
+$("dockSample").onclick = () => $("sample").click();
+source.addEventListener("change", syncLanguage);
+target.addEventListener("change", syncLanguage);
+syncLanguage();
+addEventListener("scroll", followReading, { passive: true });
+addEventListener("resize", positionDock);
+$("toTop").onclick = () => {
+  scrollTo({ top: 0, behavior: motion.matches ? "instant" : "smooth" });
+};
+setupPopovers(source, target, () => {
+  if (!demo && pages.some(unfinished)) {
+    exitFocus();
+    scrollTo({ top: 0, behavior: "instant" });
+  }
+});
+function setEditor(open) {
+  const anchor =
+    vertical && !mobile.matches && $("dock").classList.contains("floating")
+      ? stream.canvas(index)?.parentElement
+      : null;
+  const bounds = anchor?.getBoundingClientRect();
+  document.body.classList.toggle("editing", open);
+  $("editMode").ariaExpanded = String(open);
+  $("editor").hidden = (vertical || focusMode) && !open;
+  if (bounds?.height) {
+    const next = anchor.getBoundingClientRect(),
+      line = innerHeight * 0.46;
+    scrollBy(
+      0,
+      next.top - line + ((line - bounds.top) * next.height) / bounds.height,
+    );
+  }
+}
+$("editMode").onclick = () => {
+  if (!vertical && !focusMode) {
+    $("editor").scrollIntoView({
+      block: "start",
+      behavior: motion.matches ? "instant" : "smooth",
+    });
+    $("edits").querySelector("input")?.focus({ preventScroll: true });
+    return;
+  }
+  setEditor(!document.body.classList.contains("editing"));
+};
+$("editClose").onclick = () => {
+  setEditor(false);
+  $("editMode").focus();
+};
+function setVertical(value) {
+  vertical = value;
+  document.body.classList.toggle("vertical", value);
+  $("layout").ariaPressed = String(value);
+  $("layout").querySelector("span").textContent = value ? "Paged" : "Vertical";
+  describe(
+    "layout",
+    value ? "Switch to horizontal pages" : "Switch to vertical scrolling",
+  );
+  $("stream").hidden = !value;
+  canvas.hidden = value;
+  setEditor(value && !mobile.matches && !focusMode && !original);
+}
+async function changeLayout() {
+  const wasFloating = focusMode || $("dock").classList.contains("floating");
+  if (vertical) {
+    const img = await bitmap(current());
+    stream.stop();
+    base?.close?.();
+    base = img;
+    setVertical(false);
+    render();
+    if (wasFloating)
+      canvas.scrollIntoView({ block: "start", behavior: "instant" });
+  } else {
+    setVertical(true);
+    stream.start(pages, index, base);
+    render(false);
+    if (index || wasFloating) stream.jump(index);
+  }
+  positionDock();
+}
+$("layout").onclick = () => task(changeLayout);
+function focusView(value) {
+  focusMode = value;
+  document.body.classList.toggle("focusView", value);
+  $("expand").ariaPressed = String(value);
+  describe("expand", value ? "Exit fullscreen" : "Enter fullscreen");
+  setEditor(!value && vertical && !mobile.matches && !original);
+  controls();
+  positionDock();
+  if (vertical) stream.jump(index);
+  else if (value) scrollTo(0, 0);
+}
+function exitFocus() {
+  if (!focusMode) return;
+  focusView(false);
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+}
+$("expand").onclick = () => {
+  if (focusMode) return exitFocus();
+  focusView(true);
+  // In browsers without the Fullscreen API the same distraction-free layout still works.
+  document.documentElement
+    .requestFullscreen?.({ navigationUI: "hide" })
+    .catch(() => {});
+};
+document.addEventListener("fullscreenchange", () => {
+  if (!document.fullscreenElement && focusMode) focusView(false);
+  else if (vertical) stream.jump(index);
+});
+document.addEventListener("keydown", (e) => {
+  if (
+    !pages.length ||
+    document.querySelector("dialog[open],.popover:popover-open") ||
+    e.ctrlKey ||
+    e.metaKey ||
+    e.altKey
+  )
+    return;
+  if (e.key === "Escape") {
+    if (focusMode) exitFocus();
+    else if (vertical) setEditor(false);
+    return;
+  }
+  if (e.target.matches("input,select,textarea,[contenteditable]")) return;
+  if (e.key.toLowerCase() === "f" && !e.repeat) $("expand").click();
+  if (e.key === "ArrowRight") $("next").click();
+  if (e.key === "ArrowLeft") $("prev").click();
+});
+let swipe;
+canvas.addEventListener(
+  "touchstart",
+  (e) => {
+    swipe = e.touches.length === 1 ? e.touches[0] : null;
+  },
+  { passive: true },
+);
+canvas.addEventListener(
+  "touchend",
+  (e) => {
+    if (!swipe || vertical || e.touches.length) return;
+    const dx = e.changedTouches[0].clientX - swipe.clientX,
+      dy = e.changedTouches[0].clientY - swipe.clientY;
+    if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.6)
+      $(dx < 0 ? "next" : "prev").click();
+    swipe = null;
+  },
+  { passive: true },
+);

@@ -1,7 +1,8 @@
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, resolve } from "node:path";
-import { translate } from "./api.js";
+import { localMember } from "./local-member.js";
+import { route } from "./router.js";
 const port = Number(process.env.PORT || 4173);
 const types = {
   ".html": "text/html",
@@ -20,22 +21,34 @@ createServer(async (req, res) => {
     const url = new URL(req.url, "http://127.0.0.1:" + port);
     if (!["localhost:" + port, "127.0.0.1:" + port].includes(req.headers.host))
       return res.writeHead(403).end();
-    if (url.pathname === "/api/translate") {
-      let body = "";
+    if (
+      req.headers.host === "127.0.0.1:" + port &&
+      req.method === "GET" &&
+      !url.pathname.startsWith("/api/")
+    )
+      return res
+        .writeHead(302, {
+          Location: "http://localhost:" + port + url.pathname + url.search,
+        })
+        .end();
+    if (url.pathname.startsWith("/api/")) {
+      const chunks = [];
+      let length = 0;
       for await (const chunk of req) {
-        body += chunk;
-        if (body.length > 150000) return res.writeHead(413).end();
+        chunks.push(chunk);
+        length += chunk.length;
+        if (length > 150000) return res.writeHead(413).end();
       }
       url.host = req.headers.host;
-      const r = await translate(
-        new Request(url, {
-          method: req.method,
-          headers: req.headers,
-          body: body || undefined,
-        }),
+      const request = new Request(url, {
+        method: req.method,
+        headers: req.headers,
+        body: length ? Buffer.concat(chunks) : undefined,
+      });
+      const r = await route(
+        request,
         process.env,
-        fetch,
-        true,
+        localMember(request, process.env),
       );
       return res
         .writeHead(r.status, Object.fromEntries(r.headers))
@@ -53,4 +66,4 @@ createServer(async (req, res) => {
   } catch {
     res.writeHead(404).end();
   }
-}).listen(port, "127.0.0.1", () => console.log("http://127.0.0.1:" + port));
+}).listen(port, "127.0.0.1", () => console.log("http://localhost:" + port));

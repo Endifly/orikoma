@@ -5,13 +5,20 @@
     "test": "node --test tests/*.test.js",
     "start": "node --env-file-if-exists=.env backend/local.js",
     "browser": "node tests/browser.js",
-    "postinstall": "node scripts/ocr-assets.js"
+    "postinstall": "node scripts/ocr-assets.js",
+    "db:setup": "node --env-file-if-exists=.env scripts/setup-db.js",
+    "db:migrate": "node --env-file-if-exists=.env scripts/migrate.js",
+    "admin:invite": "node --env-file-if-exists=.env scripts/invite-admin.js",
+    "test:auth": "node --env-file-if-exists=.env tests/auth-browser.js",
+    "test:reader": "node tests/reader.js"
   },
   "description": "Ori manga translator",
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.1",
     "@fontsource/ibm-plex-mono": "^5.3.2",
     "@gutenye/ocr-models": "^1.4.2",
+    "@simplewebauthn/browser": "^14.2.0",
+    "@simplewebauthn/server": "^14.2.1",
     "@tesseract.js-data/chi_sim": "^1.0.0",
     "@tesseract.js-data/deu": "^1.0.0",
     "@tesseract.js-data/eng": "^1.0.0",
@@ -26,7 +33,9 @@
     "@tesseract.js-data/tha": "^1.0.0",
     "@tesseract.js-data/vie": "^1.0.0",
     "fflate": "^0.8.4",
+    "jose": "^6.3.1",
     "onnxruntime-web": "^1.31.1",
+    "pg": "^8.23.1",
     "tesseract.js": "^7.0.0"
   },
   "type": "module",
